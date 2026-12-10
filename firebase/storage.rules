@@ -1,0 +1,12 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Clips are uploaded by the API worker via Firebase Admin SDK and served via V4 signed URLs.
+    // Signed-in owners can also read their own folder directly if using Firebase client SDK.
+    match /clips/{userId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+*.pem
+*.log
+*.tmp
+tmp/
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+.vercel/
+.vite/
+apps/api/storage/

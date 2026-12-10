@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Profiles: users can read and update their own profile document
+    match /profiles/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Jobs: strict per-user read access; writes go through the validated Express API (Admin SDK)
+    match /jobs/{jobId} {
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Clips: strict per-user read access; writes go through the validated Express API
+    match /clips/{clipId} {
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Connected accounts contain AES-256-GCM encrypted OAuth tokens — server-only access
+    match /connected_accounts/{accountId} {
+      allow read, write: if false;
+    }
+
+    // Automation rules: strict per-user read access
+    match /automation_rules/{ruleId} {
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Publish logs: strict per-user read access
+    match /publish_logs/{logId} {
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Usage counters: strict per-user read access
+    match /usage_counters/{counterId} {
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Internal worker job queue — server-only via Firebase Admin SDK
+    match /job_queue/{queueId} {
+      allow read, write: if false;
+    }
+  }
+}

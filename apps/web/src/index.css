@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Design Tokens — Dark Theme (default) ─────────────────────────────── */
+:root {
+  --background: 222 25% 6%;       /* #0a0c10 — near-black with navy tint */
+  --foreground: 215 20% 90%;      /* #dde1e8 — cool near-white */
+
+  --surface: 220 20% 10%;         /* #141720 — elevated surface */
+  --surface-raised: 220 18% 13%; /* #191d26 — cards, dropdowns */
+
+  --border: 220 15% 18%;          /* #252b38 — visible border */
+  --border-subtle: 220 15% 14%;  /* #1c2130 — hairline */
+
+  --muted: 220 15% 20%;           /* #282f3e */
+  --muted-foreground: 215 12% 48%;/* #72788a */
+
+  /* Amber accent — restrained, one primary action only */
+  --accent: 38 92% 50%;           /* #f59e0b */
+  --accent-foreground: 222 25% 6%;/* same as background — dark text on amber */
+  --accent-hover: 35 95% 44%;     /* #d97706 */
+  --accent-subtle: 38 90% 12%;    /* very subtle amber tint */
+
+  --destructive: 0 72% 51%;       /* #dc2626 */
+  --destructive-foreground: 0 0% 98%;
+
+  --success: 142 71% 45%;         /* #22c55e */
+  --success-foreground: 142 71% 10%;
+
+  --warning: 38 92% 50%;          /* same as accent */
+  --warning-foreground: 222 25% 6%;
+
+  --ring: 38 92% 50%;             /* focus ring = accent */
+  --input: 220 15% 18%;           /* input border */
+  --card: 220 20% 10%;
+  --card-foreground: 215 20% 90%;
+
+  --radius: 8px;
+}
+
+/* ── Light Theme ───────────────────────────────────────────────────────── */
+.light {
+  --background: 0 0% 98%;
+  --foreground: 222 25% 10%;
+  --surface: 0 0% 100%;
+  --surface-raised: 0 0% 96%;
+  --border: 220 13% 88%;
+  --border-subtle: 220 13% 93%;
+  --muted: 220 13% 92%;
+  --muted-foreground: 220 10% 46%;
+  --accent: 38 92% 44%;
+  --accent-foreground: 0 0% 100%;
+  --accent-hover: 35 95% 38%;
+  --accent-subtle: 38 90% 95%;
+  --ring: 38 92% 44%;
+  --input: 220 13% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 25% 10%;
+}
+
+/* ── Base Resets ───────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Tabular numbers for metrics */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tight heading tracking */
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+
+  /* Focus rings */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Scrollbar — dark, minimal */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground;
+  }
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Utilities ───────────────────────────────────────────────────────── */
+@layer utilities {
+  .skeleton {
+    @apply rounded bg-muted animate-skeleton-pulse;
+  }
+}
