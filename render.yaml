@@ -3,7 +3,11 @@ services:
     name: clipforge-api
     runtime: node
     plan: starter
-    buildCommand: npm ci && npm run build -w apps/api
+    # Note: --include=dev ensures TypeScript builds even when NODE_ENV=production;
+    # removing the Windows-generated package-lock.json ensures Linux native deps install cleanly.
+    # For free Firebase Spark plan (no Firebase Storage), set RUN_EMBEDDED_WORKER="true"
+    # on this web service and omit the separate worker service below.
+    buildCommand: rm -f package-lock.json && npm install --include=dev --include=optional --no-audit --no-fund && mkdir -p node_modules/yt-dlp-exec/bin && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o node_modules/yt-dlp-exec/bin/yt-dlp && chmod +x node_modules/yt-dlp-exec/bin/yt-dlp && npm run build -w apps/api
     startCommand: node apps/api/dist/index.js
     healthCheckPath: /health
     envVars:
@@ -13,6 +17,10 @@ services:
         value: "10000"
       - key: RUN_EMBEDDED_WORKER
         value: "false"
+      - key: STORAGE_MODE
+        value: auto
+      - key: PUBLIC_API_URL
+        sync: false
       - key: WEB_ORIGIN
         sync: false
       - key: FIREBASE_PROJECT_ID
@@ -39,8 +47,9 @@ services:
         sync: false
       - key: META_REDIRECT_URI
         sync: false
+      # 64 hex chars (generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
       - key: TOKEN_ENCRYPTION_KEY
-        generateValue: true
+        sync: false
       - key: MAX_SOURCE_MINUTES
         value: "120"
       - key: MAX_JOBS_PER_DAY
@@ -51,13 +60,18 @@ services:
   - type: worker
     name: clipforge-worker
     runtime: node
-    # Paid instance recommended: ffmpeg video encoding requires >512MB RAM for 1080p clips
+    # Paid instance recommended: ffmpeg video encoding requires >512MB RAM for 1080p clips.
+    # Requires Firebase Blaze (Storage enabled) so API and worker share generated clips.
     plan: standard
-    buildCommand: npm ci && npm run build -w apps/api
+    buildCommand: rm -f package-lock.json && npm install --include=dev --include=optional --no-audit --no-fund && mkdir -p node_modules/yt-dlp-exec/bin && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o node_modules/yt-dlp-exec/bin/yt-dlp && chmod +x node_modules/yt-dlp-exec/bin/yt-dlp && npm run build -w apps/api
     startCommand: node apps/api/dist/worker.js
     envVars:
       - key: NODE_ENV
         value: production
+      - key: STORAGE_MODE
+        value: auto
+      - key: PUBLIC_API_URL
+        sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false
       - key: FIREBASE_CLIENT_EMAIL

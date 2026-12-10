@@ -20,6 +20,11 @@ import { generalLimiter } from "./middleware/rateLimit.js";
 import { errorHandler } from "./middleware/error.js";
 
 const app = express();
+app.set("trust proxy", 1);
+
+const allowedOrigins = env.WEB_ORIGIN.split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 // ── Security & parsing ─────────────────────────────────────────────────────
 app.use(
@@ -30,7 +35,14 @@ app.use(
 );
 app.use(
   cors({
-    origin: env.WEB_ORIGIN,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   }),
 );
