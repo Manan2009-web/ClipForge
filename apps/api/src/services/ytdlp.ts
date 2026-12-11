@@ -61,16 +61,29 @@ async function prepareCookiesArgs(workDir: string): Promise<{
   return { args: ["--cookies", cookiePath], cleanupFile: cookiePath };
 }
 
+/**
+ * Uses Node.js as yt-dlp's JS challenge runtime (Deno is not installed on Render/Node hosts)
+ * and prefers non-web YouTube player clients that resist datacenter IP blocks.
+ */
+function buildYoutubeExtractorArgs(hasCookies: boolean): string[] {
+  const clients = hasCookies ? "tv,web" : "android_vr,tv,web";
+  return ["--js-runtimes", "node", "--extractor-args", `youtube:player_client=${clients}`];
+}
+
 function mapYtDlpError(err: unknown): AppError {
   const rawMsg =
     err instanceof Error
       ? `${err.message} ${(err as { stderr?: string }).stderr ?? ""}`
       : String(err);
 
-  if (rawMsg.includes("Sign in to confirm") || rawMsg.includes("confirm you’re not a bot")) {
+  if (
+    rawMsg.includes("Sign in to confirm") ||
+    rawMsg.includes("confirm you’re not a bot") ||
+    rawMsg.includes("Failed to extract any player response")
+  ) {
     return new AppError(
       502,
-      "YouTube blocked this request with a bot check. Configure YTDLP_COOKIES in apps/api/.env or try a different public video.",
+      "YouTube blocked or challenged this server IP. Set YTDLP_COOKIES in apps/api/.env (or Render Environment) with exported YouTube Netscape cookies, or test locally.",
       "YOUTUBE_BOT_BLOCKED",
     );
   }
@@ -118,6 +131,7 @@ export async function fetchVideoMetadata(rawUrl: string): Promise<VideoMetadata>
       "--no-playlist",
       "--skip-download",
       "--no-warnings",
+      ...buildYoutubeExtractorArgs(cookieArgs.length > 0),
       ...cookieArgs,
     ];
 
@@ -220,6 +234,7 @@ export async function downloadYoutubeSource(
       "srt",
       "--no-warnings",
       "--newline",
+      ...buildYoutubeExtractorArgs(cookieArgs.length > 0),
       "-o",
       outputTemplate,
       ...cookieArgs,
@@ -272,6 +287,7 @@ async function captureLiveStream(
     "b[height<=1080]/best",
     "-g",
     "--no-warnings",
+    ...buildYoutubeExtractorArgs(cookieArgs.length > 0),
     ...cookieArgs,
   ];
   if (mode === "last_minutes") {
@@ -325,6 +341,7 @@ async function captureLiveStream(
     "--ffmpeg-location",
     ffmpegBin,
     "--hls-use-mpegts",
+    ...buildYoutubeExtractorArgs(cookieArgs.length > 0),
     "-o",
     outputPath,
     ...cookieArgs,
